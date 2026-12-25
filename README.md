@@ -163,6 +163,9 @@ not show, including the 37 external functions left unmodelled.
 
 ## Limitations
 
+- **Only the analysed module is summarised.** The Linux run covers
+  `rust/helpers/`. Most C functions that Rust calls directly have no summary,
+  so the Rust side cannot report them.
 - **The primitive table is configuration.** Sleeping externals that are not in
   the table are assumed not to sleep. The summary file lists every unmodelled
   external so the gap is visible.

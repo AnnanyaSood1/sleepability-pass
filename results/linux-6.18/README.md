@@ -3,8 +3,9 @@
 The first run of the pass on real kernel IR (15 November 2026). The input is
 `rust/helpers/helpers.ll` from Linux 6.18 (tag `v6.18`), x86-64 `defconfig`,
 built with clang 18 at the kernel's normal optimisation level (`-O2`). The
-helpers are the C side of the Rust-to-C boundary: Rust code reaches most
-non-trivial kernel C through them. Reproduce with `scripts/kernel_helpers.sh`.
+helpers are **one part** of the Rust-to-C boundary: they wrap C inline
+functions and macros. Rust also calls many exported C functions directly, and
+this run does not cover those. Reproduce with `scripts/kernel_helpers.sh`.
 
 | Run | Primitive table | May sleep | Conditional | Unknown | Atomic-safe |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -53,6 +54,10 @@ when preemption is re-enabled is not a voluntary sleep (see `docs/DESIGN.md`).
   some paths (`put_device`, `dma_free_attrs`, `__mmdrop`, `drm_gem_object_free`
   can run release callbacks), and the pass treats them as non-sleeping. That is
   a soundness gap of this table, stated here rather than hidden.
+- **Direct calls.** A text search for `bindings::name(` in `rust/kernel`,
+  `drivers` and `samples/rust` of 6.18 finds about 407 distinct C functions:
+  154 through helpers and 253 called directly. The direct ones are defined
+  outside this module and are not summarised here.
 - **Inline assembly.** The module contains 837 inline-asm call sites. The pass
   assumes none of them calls the scheduler.
 - **Other configurations.** One configuration only. With
