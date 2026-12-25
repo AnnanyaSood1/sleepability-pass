@@ -2,7 +2,7 @@
 
 This document records the analysis design of the Sleepability pass, why it is
 correct, and the decisions behind its scope. It is precise about what is and is
-not claimed. Version 0.2.0.
+not claimed. Version 0.3.0.
 
 The pass is the C side of **CLSC, the Context-Lattice Sleepability Checker**:
 it derives, for each C function, a summary of whether it may sleep. The Rust
@@ -168,7 +168,7 @@ claim; that mode exists only to compare against version 0.1.
 
 ```
 # clsc-summary 1
-# producer: sleepability-pass 0.2.0 (LLVM 18.1.3)
+# producer: sleepability-pass 0.3.0 (LLVM 18.1.3)
 # module: helpers.ll
 # ir-sha256: 2fd44762...
 # config-sha256: eec6e484...
@@ -178,10 +178,16 @@ if_arg    rust_helper_krealloc_node_align arg=3 mask=0x400 via=rust_helper_kreal
 may_sleep rust_helper_mutex_lock via=rust_helper_mutex_lock>mutex_lock
 unknown   rust_helper_poll_wait via=rust_helper_poll_wait>(indirect)
 atomic_safe rust_helper_spin_unlock
+may_sleep mutex_lock via=mutex_lock
 # unmodelled-external: _raw_spin_unlock
 ```
 
-One record per defined function, sorted. `via=` is a **witness chain**: the
+One record per defined function, sorted, followed by one record for each entry
+of the primitive table. Rust calls many C functions directly, without a helper
+(`mutex_lock` in a build without lockdep, `msleep`), so `guardstate` must be
+able to judge those names too. A direct callee that is neither defined in the
+module nor in the table still has no record; `guardstate` counts it as "not in
+the summary" and does not report it. `via=` is a **witness chain**: the
 path the pass followed to the primitive, so a report can name both ends.
 
 **Cache.** The header records two SHA-256 keys: one of the module's IR

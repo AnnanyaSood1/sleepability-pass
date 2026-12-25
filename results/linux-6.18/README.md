@@ -20,6 +20,11 @@ One header line was edited by hand: `# module:` in `helpers.clsc_summary`
 A rerun writes your own path there; the records and the `ir-sha256` and
 `config-sha256` keys do not depend on it.
 
+The summary file was written again on 25 December 2026 with pass 0.3.0, which
+adds one record for each entry of the primitive table, including 17 functions
+that Rust calls directly. The 347 function verdicts and their counts did not
+change.
+
 ## What the numbers say
 
 **The built-in name list is not enough on real IR.** With only the five
@@ -54,10 +59,14 @@ when preemption is re-enabled is not a voluntary sleep (see `docs/DESIGN.md`).
   some paths (`put_device`, `dma_free_attrs`, `__mmdrop`, `drm_gem_object_free`
   can run release callbacks), and the pass treats them as non-sleeping. That is
   a soundness gap of this table, stated here rather than hidden.
-- **Direct calls.** A text search for `bindings::name(` in `rust/kernel`,
-  `drivers` and `samples/rust` of 6.18 finds about 407 distinct C functions:
-  154 through helpers and 253 called directly. The direct ones are defined
-  outside this module and are not summarised here.
+- **Direct calls.** Where a function has both a direct binding and a helper,
+  `rust/bindings/lib.rs` picks the direct one, so without lockdep Rust calls
+  `mutex_lock` itself and not `rust_helper_mutex_lock`. A text search for
+  `bindings::name(` in `rust/kernel`, `drivers` and `samples/rust` of 6.18,
+  matched against the generated bindings, gives 217 distinct C functions called
+  directly and 140 through helpers (56 more are not built in this
+  configuration). Direct callees are judged only by name, from the primitive
+  table, which covers a few of them. Their bodies are not analysed.
 - **Inline assembly.** The module contains 837 inline-asm call sites. The pass
   assumes none of them calls the scheduler.
 - **Other configurations.** One configuration only. With

@@ -29,6 +29,27 @@ sleep device_del                 # drivers/base/core.c: mutex_lock()
 sleep iounmap                    # mm/ioremap.c: vunmap()
 sleep ioremap                    # maps through the vmalloc area with GFP_KERNEL
 
+# --- called by Rust directly, without a helper: may sleep ---
+# bindgen links Rust straight to these, so no helper body leads the pass to
+# them. Each was checked in the 6.18 source. This is NOT all of them.
+sleep synchronize_rcu            # kernel/rcu/tree.c: waits for a grace period
+sleep wait_for_completion        # kernel/sched/completion.c: might_sleep()
+sleep schedule_timeout           # kernel/time/sleep_timeout.c: schedule()
+sleep synchronize_irq            # kernel/irq/manage.c: wait_event()
+sleep free_irq                   # kernel/irq/manage.c: mutex_lock()
+sleep misc_register              # drivers/char/misc.c: mutex_lock()
+sleep misc_deregister            # drivers/char/misc.c: mutex_lock()
+sleep device_add_disk            # block/genhd.c: allocates and registers a disk
+sleep shrinker_register          # mm/shrinker.c: mutex_lock()
+sleep debugfs_remove             # fs/debugfs/inode.c: inode locks
+sleep __auxiliary_device_add     # drivers/base/auxiliary.c: device_add()
+sleep drm_dev_register           # drivers/gpu/drm/drm_drv.c: mutex_lock()
+sleep __platform_driver_register # drivers/base/platform.c: driver_register()
+sleep platform_driver_unregister # drivers/base/platform.c: driver_unregister()
+sleep __pci_register_driver      # drivers/pci/pci-driver.c: driver_register()
+sleep pci_unregister_driver      # drivers/pci/pci-driver.c: driver_unregister()
+sleep strncpy_from_user          # lib/strncpy_from_user.c: might_fault()
+
 # Deliberately NOT listed (non-sleeping, or not decided here):
 #   _raw_spin_lock/_trylock/_unlock, mutex_trylock, down_read_trylock, up_read,
 #   call_rcu, __rcu_read_lock/unlock, __udelay (busy-waits), rcuwait_wake_up.

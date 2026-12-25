@@ -90,7 +90,7 @@ static cl::opt<unsigned long long>
 
 namespace {
 
-static const char *Version = "0.2.0";
+static const char *Version = "0.3.0";
 
 //===----------------------------------------------------------------------===//
 // Knowledge base: the primitives.
@@ -637,6 +637,21 @@ struct SleepabilityPass : PassInfoMixin<SleepabilityPass> {
           Out << " via=" << A.witness(R.second);
         Out << "\n";
       }
+      // The primitives themselves. Rust reaches many C functions without a
+      // helper (mutex_lock in a build without lockdep, msleep), so a consumer
+      // of this file must be able to judge those names too. A name that the
+      // module defines already has its derived record above.
+      auto Defined = [&M](const std::string &N) {
+        const Function *F = M.getFunction(N);
+        return F && !F->isDeclaration();
+      };
+      for (const std::string &N : P.Sleep)
+        if (!Defined(N))
+          Out << "may_sleep " << N << " via=" << N << "\n";
+      for (const auto &G : P.Gfp)
+        if (!Defined(G.first) && !P.Sleep.count(G.first))
+          Out << "if_arg " << G.first << " arg=" << G.second << " mask=0x"
+              << utohexstr(ReclaimMask, true) << " via=" << G.first << "\n";
       for (const std::string &E : A.UnmodelledExternals)
         Out << "# unmodelled-external: " << E << "\n";
       if (A.InlineAsmCalls)

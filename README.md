@@ -133,6 +133,7 @@ if_arg    rust_helper_krealloc_node_align arg=3 mask=0x400 via=rust_helper_kreal
 may_sleep rust_helper_mutex_lock via=rust_helper_mutex_lock>mutex_lock
 unknown   rust_helper_poll_wait via=rust_helper_poll_wait>(indirect)
 atomic_safe rust_helper_spin_unlock
+may_sleep mutex_lock via=mutex_lock
 ```
 
 If the file already exists for the same IR and the same configuration (the
@@ -164,8 +165,9 @@ not show, including the 37 external functions left unmodelled.
 ## Limitations
 
 - **Only the analysed module is summarised.** The Linux run covers
-  `rust/helpers/`. Most C functions that Rust calls directly have no summary,
-  so the Rust side cannot report them.
+  `rust/helpers/`. Many C functions are called by Rust directly. Those in the
+  primitive table get a record by name; the others have none, so the Rust side
+  cannot report them.
 - **The primitive table is configuration.** Sleeping externals that are not in
   the table are assumed not to sleep. The summary file lists every unmodelled
   external so the gap is visible.
