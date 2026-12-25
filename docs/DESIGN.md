@@ -12,8 +12,9 @@ reads the summary file this pass writes.
 
 The one-page figure below explains version 0.1. Steps 1 to 4 still hold. Steps
 5 and 6 are superseded by the sections on conditional summaries and on indirect
-calls below: unknown flags no longer default to MAY SLEEP, indirect calls are
-no longer skipped, and SCCs are now iterated internally.
+calls below: flags that come from a parameter now give IF-FLAGS instead of
+MAY SLEEP (flags that cannot be resolved at all still give MAY SLEEP),
+indirect calls are no longer skipped, and SCCs are now iterated internally.
 
 ![Design rationale, version 0.1](img/design-rationale.png)
 
